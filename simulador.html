@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temu Simulador - Versión Final</title>
+    <style>
+        :root { 
+            --naranja: #fb7701; 
+            --fondo: #f6f6f6; 
+            --verde: #00a650;
+        }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: var(--fondo); margin: 0; }
+        
+        .top-banner { 
+            background: #000; color: #fff; text-align: center; 
+            padding: 8px; font-size: 13px; font-weight: bold; 
+        }
+        #timer { color: #ffeb3b; }
+
+        header { 
+            background: var(--naranja); padding: 10px 5%; 
+            display: flex; justify-content: space-between; align-items: center; 
+            position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .logo { color: #fff; font-size: 26px; font-weight: 900; letter-spacing: -1px; }
+        .search-container input { 
+            padding: 10px 20px; border-radius: 25px; border: none; 
+            width: 300px; outline: none; font-size: 14px;
+        }
+
+        #ver-carrito { 
+            background: #fff; border: none; padding: 10px 20px; 
+            border-radius: 25px; font-weight: bold; cursor: pointer; 
+        }
+
+        .shipping-promo {
+            background: #fff; padding: 10px 5%; border-bottom: 1px solid #ddd;
+            text-align: center; font-size: 14px;
+        }
+        .progress-container {
+            width: 200px; height: 8px; background: #eee; 
+            border-radius: 10px; margin: 5px auto; overflow: hidden;
+        }
+        #progress-bar { 
+            width: 0%; height: 100%; background: var(--verde); 
+            transition: width 0.4s ease; 
+        }
+
+        .contenedor { 
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); 
+            gap: 20px; padding: 25px 5%; max-width: 1300px; margin: auto; 
+        }
+        .card { 
+            background: #fff; border-radius: 12px; overflow: hidden; 
+            border: 1px solid #eee; transition: 0.3s;
+        }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        .card img { width: 100%; height: 200px; object-fit: cover; background: #fff; }
+        .card-content { padding: 12px; }
+        .card h3 { font-size: 14px; margin: 5px 0; color: #444; height: 35px; overflow: hidden; }
+        .price-row { display: flex; align-items: baseline; gap: 8px; }
+        .price { color: var(--naranja); font-size: 20px; font-weight: bold; }
+        .old-price { text-decoration: line-through; color: #999; font-size: 13px; }
+        
+        .btn-add { 
+            background: #222; color: #fff; border: none; padding: 10px; 
+            width: 100%; border-radius: 0 0 12px 12px; cursor: pointer; font-weight: bold; 
+        }
+
+        .modal { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.7); justify-content: center; align-items: center; z-index: 2000; 
+        }
+        .modal-content { 
+            background: #fff; padding: 25px; width: 90%; max-width: 450px; 
+            border-radius: 20px;
+        }
+        .cart-item { 
+            display: flex; gap: 15px; align-items: center; 
+            padding: 10px 0; border-bottom: 1px solid #eee; 
+        }
+        .cart-item img { width: 50px; height: 50px; border-radius: 5px; object-fit: cover; }
+        .total-area { margin-top: 20px; font-size: 18px; font-weight: bold; text-align: right; }
+        .btn-checkout { 
+            background: var(--naranja); color: white; width: 100%; border: none; 
+            padding: 15px; border-radius: 30px; font-size: 18px; font-weight: bold; 
+            cursor: pointer; margin-top: 15px; 
+        }
+        footer{
+            background: var(--naranja); padding: 10px 5%;
+            display: flex; justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-banner">⚡ OFERTA RELÁMPAGO: <span id="timer">10:00</span> | ENVÍO GRATIS DESDE $25</div>
+
+    <header>
+        <div class="logo">Clon de TEMU</div>
+        <div class="search-container">
+            <input type="text" id="buscador" placeholder="Busca productos..." onkeyup="filtrar()">
+        </div>
+        <button id="ver-carrito">🛒 Carrito (<span id="count">0</span>)</button>
+    </header>
+
+    <div class="shipping-promo">
+        <span id="shipping-text">Añade $25.00 para envío GRATIS</span>
+        <div class="progress-container"><div id="progress-bar"></div></div>
+    </div>
+
+    <div class="contenedor" id="productos-grid"></div>
+
+    <div id="modal-carrito" class="modal">
+        <div class="modal-content">
+            <button onclick="cerrar()" style="float:right; border:none; background:none; font-size:20px; cursor:pointer;">&times;</button>
+            <h2>Tu Carrito</h2>
+            <div id="lista-carrito"></div>
+            <div class="total-area">Total: $<span id="total-precio">0.00</span></div>
+            <button class="btn-checkout" onclick="comprar()">PEDIR AHORA</button>
+        </div>
+    </div>
+    <footer> 
+        <h2>&copy;Clon de Temu ITSE 2026. Todos los derechos reservados.</h2>
+    </footer>
+    <script>
+        const productos = [
+            { id: 1, nombre: "Smartwatch Deportivo Pro Max", precio: 19.98, oferta: 59.00, img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400" },
+            { id: 2, nombre: "Auriculares Noise Cancelling", precio: 15.50, oferta: 45.00, img: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400" },
+            { id: 3, nombre: "Cámara de Seguridad WiFi 360", precio: 24.99, oferta: 80.00, img: "/img/camara.avif" },
+            { id: 4, nombre: "Lámpara de Mesa Sencilla", precio: 12.00, oferta: 30.00, img: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=400" },
+            { id: 5, nombre: "Humidificador de Aire Portátil", precio: 9.99, oferta: 22.00, img: "/img/humidificador.avif" },
+            { id: 6, nombre: "Teclado Mecánico RGB", precio: 34.50, oferta: 89.00, img: "https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?w=400" },
+            { id: 7, nombre: "Mochila para Laptop Viaje", precio: 21.00, oferta: 55.00, img: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400" },
+            { id: 8, nombre: "Soporte de Celular Universal", precio: 6.80, oferta: 15.00, img: "/img/soportecel.avif" },
+            { id: 9, nombre: "Altavoz Bluetooth Compacto", precio: 17.20, oferta: 40.00, img: "/img/altavoz.avif" },
+            { id: 10, nombre: "Afeitadora Eléctrica Recargable", precio: 28.00, oferta: 70.00, img: "https://images.unsplash.com/photo-1621607512214-68297480165e?w=400" }
+        ];
+
+        let carrito = JSON.parse(localStorage.getItem('temu_cart_final')) || [];
+
+        function render() {
+            const grid = document.getElementById('productos-grid');
+            grid.innerHTML = productos.map(p => `
+                <div class="card">
+                    <img src="${p.img}" alt="${p.nombre}">
+                    <div class="card-content">
+                        <h3>${p.nombre}</h3>
+                        <div class="price-row">
+                            <span class="price">$${p.precio.toFixed(2)}</span>
+                            <span class="old-price">$${p.oferta.toFixed(2)}</span>
+                        </div>
+                    </div>
+                    <button class="btn-add" onclick="agregar(${p.id})">Añadir al carrito</button>
+                </div>
+            `).join('');
+            actualizarUI();
+        }
+
+        function agregar(id) {
+            const p = productos.find(x => x.id === id);
+            carrito.push(p);
+            guardar();
+        }
+
+        function eliminar(index) {
+            carrito.splice(index, 1);
+            guardar();
+        }
+
+        function guardar() {
+            localStorage.setItem('temu_cart_final', JSON.stringify(carrito));
+            actualizarUI();
+        }
+
+        function actualizarUI() {
+            document.getElementById('count').innerText = carrito.length;
+            const lista = document.getElementById('lista-carrito');
+            let total = 0;
+
+            lista.innerHTML = carrito.map((p, i) => {
+                total += p.precio;
+                return `
+                    <div class="cart-item">
+                        <img src="${p.img}">
+                        <div style="flex-grow:1">
+                            <div style="font-size:13px; font-weight:bold">${p.nombre}</div>
+                            <div style="color:var(--naranja)">$${p.precio.toFixed(2)}</div>
+                        </div>
+                        <button style="border:none; color:red; cursor:pointer; background:none;" onclick="eliminar(${i})">Eliminar</button>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('total-precio').innerText = total.toFixed(2);
+            
+            // Barra de envío gratis
+            const meta = 25;
+            const porcentaje = Math.min((total / meta) * 100, 100);
+            document.getElementById('progress-bar').style.width = porcentaje + '%';
+            const texto = document.getElementById('shipping-text');
+            if (total >= meta) {
+                texto.innerHTML = "✅ ¡Tienes <strong>ENVÍO GRATIS</strong>!";
+                texto.style.color = "var(--verde)";
+            } else {
+                texto.innerHTML = `Te faltan <strong>$${(meta - total).toFixed(2)}</strong> para envío GRATIS`;
+                texto.style.color = "#333";
+            }
+        }
+
+        function filtrar() {
+            const query = document.getElementById('buscador').value.toLowerCase();
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(c => {
+                const title = c.querySelector('h3').innerText.toLowerCase();
+                c.style.display = title.includes(query) ? 'block' : 'none';
+            });
+        }
+
+        let time = 600;
+        setInterval(() => {
+            if(time <= 0) return;
+            time--;
+            const m = Math.floor(time/60);
+            const s = time%60;
+            document.getElementById('timer').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+        }, 1000);
+
+        document.getElementById('ver-carrito').onclick = () => document.getElementById('modal-carrito').style.display = 'flex';
+        function cerrar() { document.getElementById('modal-carrito').style.display = 'none'; }
+        function comprar() {
+            if(carrito.length === 0) return alert("Tu carrito está vacío");
+            alert("🛍️ ¡Pedido enviado! Tu número de seguimiento es TEMU-098234");
+            carrito = [];
+            guardar();
+            cerrar();
+        }
+
+        window.onload = render;
+    </script>
+</body>
+</html>
